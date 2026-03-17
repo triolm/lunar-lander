@@ -127,7 +127,7 @@ void Entity::checkCollisionY(Map *map)
          map->isSolidTileAt(topRightProbe, &xOverlap, &yOverlap)) 
          && mVelocity.y < 0.0f && xOverlap < map->getTileSize() * 0.4f)
     {
-        printf("Stopping\n");
+        // printf("Stopping\n");
         mPosition.y += yOverlap * 1.01f;   // push down
         mVelocity.y  = 0.0f;
         mIsCollidingTop = true;
@@ -138,6 +138,7 @@ void Entity::checkCollisionY(Map *map)
          map->isSolidTileAt(bottomLeftProbe, &xOverlap, &yOverlap)   ||
          map->isSolidTileAt(bottomRightProbe, &xOverlap, &yOverlap)) && mVelocity.y > 0.0f)
     {
+        winState = MAYBE;
         mPosition.y -= yOverlap * 1.01f;   // push up
         mVelocity.y  = 0.0f;
         mIsCollidingBottom = true;
@@ -182,7 +183,7 @@ void Entity::checkCollisionX(Map *map)
     }
 }
 
-bool Entity::isColliding(Entity *other) const 
+bool Entity::isColliding(Entity *other) 
 {
     if (!other->isActive() || other == this) return false;
 
@@ -191,7 +192,16 @@ bool Entity::isColliding(Entity *other) const
     float yDistance = fabs(mPosition.y - other->getPosition().y) - 
         ((mColliderDimensions.y + other->getColliderDimensions().y) / 2.0f);
 
-    if (xDistance < 0.0f && yDistance < 0.0f) return true;
+
+     
+
+    if (xDistance < 0.0f && yDistance < 0.0f) {
+        if(mEntityType == PLAYER){
+            if(other->mEntityType == NPC) winState = NO;
+            else if(other->mEntityType == PLATFORM) winState = YES;
+        }
+        return true;
+    }
 
     return false;
 }
@@ -251,6 +261,7 @@ void Entity::AIActivate(Entity *target)
     }
 }
 
+
 void Entity::update(float deltaTime, Entity *player, Map *map, 
     Entity *collidableEntities, int collisionCheckCount)
 {
@@ -274,7 +285,14 @@ void Entity::update(float deltaTime, Entity *player, Map *map,
     mRotationalVelocity += mTorque * mAngularSpeed * deltaTime;
     mAngle += mRotationalVelocity;
     mRotationalVelocity -= (mRotationalVelocity - (mRotationalVelocity * mAngularFriction)) * 60 * deltaTime;
-    // printf("%f\n", mTorque);
+    if(mAngle > 90){
+        mAngle = 90;
+        mRotationalVelocity = 0;
+    }
+    if(mAngle < -90){
+        mAngle = -90;
+        mRotationalVelocity = 0;
+    }
 
     // ––––– JUMPING ––––– //
     if (mIsJumping)
@@ -286,6 +304,9 @@ void Entity::update(float deltaTime, Entity *player, Map *map,
         mVelocity.y -= mJumpingPower;
     }
 
+   
+    
+
     mPosition.x += mVelocity.x * deltaTime;
     checkCollisionX(collidableEntities, collisionCheckCount);
     checkCollisionX(map);
@@ -294,9 +315,19 @@ void Entity::update(float deltaTime, Entity *player, Map *map,
     checkCollisionY(collidableEntities, collisionCheckCount);
     checkCollisionY(map);
 
+
+    if(mEntityType == PLAYER && winState == NOTYET && isCollidingBottom()){
+        winState = MAYBE;
+    }
+
     if (mTextureType == ATLAS && GetLength(mMovement) != 0 && mIsCollidingBottom) 
         animate(deltaTime);
 
+
+    if(mThrusting) animate(deltaTime);
+    else mCurrentFrameIndex = 0;
+
+    if(mEntityType == PARTICLE) opacity -= 500*deltaTime;
     
 }
 
@@ -346,10 +377,13 @@ void Entity::render()
     };
 
     // Render the texture on screen
+    Color tint = WHITE;
+    tint.a = opacity;
+
     DrawTexturePro(
         mTexture, 
         textureArea, destinationArea, originOffset,
-        mAngle, WHITE
+        mAngle, tint
     );
 
 

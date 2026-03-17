@@ -3,13 +3,14 @@
 
 #include "Map.h"
 
-constexpr float ACCELERATION_OF_GRAVITY = .5f;
+constexpr float ACCELERATION_OF_GRAVITY = .6f;
 
 enum Direction    { LEFT, UP, RIGHT, DOWN              }; // For walking
 enum EntityStatus { ACTIVE, INACTIVE                   };
-enum EntityType   { PLAYER, BLOCK, PLATFORM, NPC, NONE };
+enum EntityType   { PLAYER, BLOCK, PLATFORM, NPC, NONE, PARTICLE };
 enum AIType       { WANDERER, FOLLOWER                 };
 enum AIState      { WALKING, IDLE, FOLLOWING           };
+enum WinState     { NOTYET, YES, NO, MAYBE             };
 
 class Entity
 {
@@ -19,6 +20,9 @@ private:
     Vector2 mVelocity;
     Vector2 mAcceleration;
     float mFriction = 0.9f;
+    float opacity = 255;
+
+    WinState winState;
 
     float mAngularSpeed = DEFAULT_ANGULAR_SPEED;
     // float mRotationalMovement = 0;
@@ -60,7 +64,7 @@ private:
     AIType  mAIType;
     AIState mAIState;
 
-    bool isColliding(Entity *other) const;
+    bool isColliding(Entity *other);
 
     void checkCollisionY(Entity *collidableEntities, int collisionCheckCount);
     void checkCollisionY(Map *map);
@@ -83,7 +87,7 @@ private:
 
 public:
     static constexpr int   DEFAULT_SIZE          = 250;
-    static constexpr float   DEFAULT_SPEED         = 2.5f;
+    static constexpr float   DEFAULT_SPEED         = 3.0f;
     static constexpr float   DEFAULT_ANGULAR_SPEED = 8.0f;
     static constexpr int   DEFAULT_FRAME_SPEED   = 14;
     static constexpr float Y_COLLISION_THRESHOLD = 0.5f;
@@ -141,6 +145,7 @@ public:
     Direction   getDirection()             const { return mDirection;             }
     int         getFrameSpeed()            const { return mFrameSpeed;            }
     float       getJumpingPower()          const { return mJumpingPower;          }
+    float       getOpacity()               const { return opacity;               }
     bool        isJumping()                const { return mIsJumping;             }
     int         getSpeed()                 const { return mSpeed;                 }
     float       getAngle()                 const { return mAngle;                 }
@@ -161,6 +166,8 @@ public:
         { mMovement = newMovement;                 }
     void setAcceleration(Vector2 newAcceleration)
         { mAcceleration = newAcceleration;         }
+    void setVelocity(Vector2 newVelocity)
+        { mVelocity = newVelocity;                 }
     void setScale(Vector2 newScale)
         { mScale = newScale;                       }
     void setTexture(const char *textureFilepath)
@@ -175,6 +182,8 @@ public:
         { mFrameSpeed = newSpeed;                  }
     void setJumpingPower(float newJumpingPower)
         { mJumpingPower = newJumpingPower;         }
+    void setCurrentFrameIndex(float newCurrentFrameIndex)
+        { mCurrentFrameIndex = newCurrentFrameIndex;    }
     void setAngle(float newAngle) 
         { mAngle = newAngle;                       }
     void setEntityType(EntityType entityType)
@@ -189,6 +198,12 @@ public:
         { mAIState = newState;                     }
     void setAIType(AIType newType)
         { mAIType = newType;                       }
+        
+        
+        
+    WinState getWon() { return winState; }
 };
+
+
 
 #endif // ENTITY_H
